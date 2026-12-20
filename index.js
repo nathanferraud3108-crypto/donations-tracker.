@@ -18,25 +18,45 @@ app.post("/donation", async (req, res) => {
   }
 
   const { donor, recipient, amount } = req.body;
+  const value = Number(amount);
 
-  if (!donor || !recipient || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+  if (!donor || !recipient || !Number.isFinite(value) || value < 5) {
     return res.sendStatus(400);
   }
 
-  const channel = await client.channels.fetch(process.env.CHANNEL_ID);
+  let channelId;
 
-  const embed = new EmbedBuilder()
-    .setTitle("💸 New Donation!")
-    .addFields(
-      { name: "Donor", value: String(donor), inline: true },
-      { name: "Recipient", value: String(recipient), inline: true },
-      { name: "Amount", value: `${amount} Robux`, inline: true }
-    )
-    .setColor(0x00b2ff)
-    .setTimestamp();
+  if (value <= 999) {
+    channelId = process.env.CHANNEL_ID_1;
+  } else if (value <= 9999) {
+    channelId = process.env.CHANNEL_ID_2;
+  } else {
+    channelId = process.env.CHANNEL_ID_3;
+  }
 
-  await channel.send({ embeds: [embed] });
-  res.sendStatus(200);
+  try {
+    const channel = await client.channels.fetch(channelId);
+
+    if (!channel || !channel.isTextBased()) {
+      return res.sendStatus(500);
+    }
+
+    const embed = new EmbedBuilder()
+      .setTitle("💸 New Donation!")
+      .addFields(
+        { name: "Donor", value: String(donor), inline: true },
+        { name: "Recipient", value: String(recipient), inline: true },
+        { name: "Amount", value: `${value} Robux`, inline: true }
+      )
+      .setColor(0x00b2ff)
+      .setTimestamp();
+
+    await channel.send({ embeds: [embed] });
+    res.sendStatus(200);
+  } catch (error) {
+    console.error(error);
+    res.sendStatus(500);
+  }
 });
 
 client.once("ready", () => console.log("Donations Tracker online!"));
